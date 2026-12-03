@@ -1,80 +1,39 @@
 using System;
+using System.Collections.Generic;
+
 public class Hash
 {
-    private Produto[] tabela;
-    private int tamanho;
-    private int reserva;
-    private int quantidadeReserva;
+    private Dictionary<string, Produto> tabela;
 
     public Hash(int tamanho = 200, int reserva = 50)
     {
-        this.tamanho = tamanho;
-        this.reserva = reserva;
-        this.quantidadeReserva = 0;
-        this.tabela = new Produto[tamanho + reserva];
-    }
+        if (tamanho <= 0 || reserva < 0)
+            throw new ArgumentException("Tamanho e reserva inválidos.");
 
-    private int FuncaoHash(string sku)
-    {
-        int codigo = 0;
-
-        foreach (char caractere in sku)
-        {
-            codigo = (int)(((long)codigo * 31 + caractere) % tamanho);
-        }
-
-        return codigo;
+        tabela = new Dictionary<string, Produto>(tamanho + reserva);
     }
 
     public bool Inserir(Produto produto)
     {
-        if (Buscar(produto.Sku) != null)
+        if (tabela.ContainsKey(produto.Sku))
             return false;
 
-        int posicao = FuncaoHash(produto.Sku);
-
-        if (tabela[posicao] == null)
-        {
-            tabela[posicao] = produto;
-            return true;
-        }
-
-        if (quantidadeReserva < reserva)
-        {
-            tabela[tamanho + quantidadeReserva] = produto;
-            quantidadeReserva++;
-            return true;
-        }
-
-        return false;
+        tabela.Add(produto.Sku, produto);
+        return true;
     }
 
     public Produto Buscar(string sku)
     {
-        int posicao = FuncaoHash(sku);
-
-        Produto produto = tabela[posicao];
-        if (produto != null && produto.Sku == sku)
-        {
+        if (tabela.TryGetValue(sku, out Produto produto))
             return produto;
-        }
-
-        for (int i = 0; i < quantidadeReserva; i++)
-        {
-            int indice = tamanho + i;
-
-            produto = tabela[indice];
-            if (produto != null && produto.Sku == sku)
-            {
-                return produto;
-            }
-        }
 
         return null;
     }
 
     public Produto[] ObterTabela()
     {
-        return tabela;
+        Produto[] produtos = new Produto[tabela.Count];
+        tabela.Values.CopyTo(produtos, 0);
+        return produtos;
     }
 }
