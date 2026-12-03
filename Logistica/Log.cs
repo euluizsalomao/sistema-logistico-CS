@@ -10,18 +10,9 @@ class Log
             using StreamWriter arquivo = new StreamWriter("log_logistica.txt", true);
             arquivo.WriteLine(DateTime.Now + " - " + operacao);
         }
-        catch (IOException)
+        catch (Exception)
         {
-            AvisarFalha();
+            Console.WriteLine("Não foi possível gravar em log_logistica.txt.");
         }
-        catch (UnauthorizedAccessException)
-        {
-            AvisarFalha();
-        }
-    }
-
-    private static void AvisarFalha()
-    {
-        Console.Error.WriteLine("Não foi possível gravar em log_logistica.txt.");
     }
 }

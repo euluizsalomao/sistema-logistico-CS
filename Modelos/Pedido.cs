@@ -80,7 +80,7 @@ class Pedido
     {
         if (quantidade <= 0)
         {
-            throw new ArgumentException("A quantidade deve ser positiva.");
+            throw new Exception("A quantidade deve ser positiva.");
         }
 
         int posicao = 0;
@@ -97,14 +97,14 @@ class Pedido
 
         if (quantidade > produto.Estoque - anterior)
         {
-            throw new ArgumentException("Estoque insuficiente para " + produto.Sku + ".");
+            throw new Exception("Estoque insuficiente para " + produto.Sku + ".");
         }
 
         decimal novoValor = valorTotal + produto.Preco * quantidade;
         long pesoItem = (long)produto.PesoGramas * quantidade;
         if (pesoItem > long.MaxValue - pesoTotal)
         {
-            throw new ArgumentException("O peso total do pedido excede o limite.");
+            throw new Exception("O peso total do pedido excede o limite.");
         }
 
         if (posicao < quantidadeItens)
