@@ -51,10 +51,9 @@ internal class CatalogoProdutos
 
     public static decimal ConverterPreco(string texto)
     {
-        string numero = texto.Replace(',', '.');
         try
         {
-            return decimal.Parse(numero, CultureInfo.InvariantCulture);
+            return decimal.Parse(texto.Replace(',', '.'), CultureInfo.InvariantCulture);
         }
         catch (FormatException)
         {
