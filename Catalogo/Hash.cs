@@ -1,7 +1,7 @@
 using System;
 public class Hash
 {
-    private Produto?[] tabela;
+    private Produto[] tabela;
     private int tamanho;
     private int reserva;
     private int quantidadeReserva;
@@ -49,11 +49,11 @@ public class Hash
         return false;
     }
 
-    public Produto? Buscar(string sku)
+    public Produto Buscar(string sku)
     {
         int posicao = FuncaoHash(sku);
 
-        Produto? produto = tabela[posicao];
+        Produto produto = tabela[posicao];
         if (produto != null && produto.Sku == sku)
         {
             return produto;
@@ -73,7 +73,7 @@ public class Hash
         return null;
     }
 
-    public Produto?[] ObterTabela()
+    public Produto[] ObterTabela()
     {
         return tabela;
     }

@@ -15,7 +15,7 @@ public class Produto
         string categoria,
         decimal preco,
         int pesoGramas,
-        int? estoqueInicial = null)
+        int estoqueInicial = 0)
     {
         if (string.IsNullOrWhiteSpace(sku))
             throw new ArgumentException("Informe o SKU do produto.");
@@ -40,7 +40,7 @@ public class Produto
         Categoria = categoria;
         Preco = preco;
         PesoGramas = pesoGramas;
-        Estoque = estoqueInicial ?? 0;
+        Estoque = estoqueInicial;
     }
 
     public void AlterarEstoque(int quantidade)

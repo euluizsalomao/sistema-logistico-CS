@@ -5,6 +5,8 @@ using NoAvl;
 
 internal class CatalogoProdutos
 {
+    private const string CabecalhoOriginal = "SKU;Nome;Categoria;Preco;PesoGramas";
+    private const string CabecalhoComEstoque = CabecalhoOriginal + ";Estoque";
     private Hash produtos;
     private AVL categorias;
     private string caminhoCSV;
@@ -28,12 +30,11 @@ internal class CatalogoProdutos
         if (campos.Length != 5 && campos.Length != 6)
             throw new FormatException("Linha inválida.");
 
-        decimal preco = decimal.Parse(
-            campos[3], CultureInfo.InvariantCulture);
+        decimal preco = ConverterPreco(campos[3]);
 
         int pesoGramas = int.Parse(campos[4]);
 
-        int? estoque = null;
+        int estoque = 0;
 
         if (campos.Length == 6 && !string.IsNullOrWhiteSpace(campos[5]))
             estoque = int.Parse(campos[5]);
@@ -48,21 +49,52 @@ internal class CatalogoProdutos
         );
     }
 
+    public static decimal ConverterPreco(string texto)
+    {
+        string numero = texto.Replace(',', '.');
+        try
+        {
+            return decimal.Parse(numero, CultureInfo.InvariantCulture);
+        }
+        catch (FormatException)
+        {
+            throw new FormatException("Preço inválido.");
+        }
+        catch (OverflowException)
+        {
+            throw new FormatException("Preço fora do limite.");
+        }
+    }
+
     private void CarregarCSV()
     {
         using StreamReader sr = new StreamReader(caminhoCSV);
 
-        sr.ReadLine();
-
-        while (!sr.EndOfStream)
+        string cabecalho = sr.ReadLine();
+        if (cabecalho != CabecalhoOriginal && cabecalho != CabecalhoComEstoque)
         {
-            string? linha = sr.ReadLine();
+            throw new FormatException("Cabeçalho inválido no CSV de produtos.");
+        }
 
+        int numeroLinha = 2;
+        string linha = sr.ReadLine();
+        while (linha != null)
+        {
             if (!string.IsNullOrWhiteSpace(linha))
             {
-                Produto produto = ConverterLinha(linha);
-                InserirProduto(produto);
+                try
+                {
+                    Produto produto = ConverterLinha(linha);
+                    InserirProduto(produto);
+                }
+                catch (Exception erro)
+                {
+                    throw new FormatException("CSV, linha " + numeroLinha + ": " + erro.Message);
+                }
             }
+
+            linha = sr.ReadLine();
+            numeroLinha++;
         }
     }
 
@@ -79,17 +111,25 @@ internal class CatalogoProdutos
 
     public void CadastrarProduto(Produto produto)
     {
+        Produto[] anteriores = ListarProdutos();
         InserirProduto(produto);
-        SalvarCSV(produto);
 
-        RegistrarLog($"Produto {produto.Sku} cadastrado.");
-    }
+        try
+        {
+            AtualizarCSV();
+        }
+        catch
+        {
+            produtos = new Hash();
+            categorias = new AVL();
+            for (int i = 0; i < anteriores.Length; i++)
+            {
+                InserirProduto(anteriores[i]);
+            }
+            throw;
+        }
 
-    private void RegistrarLog(string operacao)
-    {
-        using StreamWriter sw = new StreamWriter("log.txt", true);
-
-        sw.WriteLine($"{DateTime.Now} - {operacao}");
+        Log.Registrar($"Produto {produto.Sku} cadastrado.");
     }
 
     private string ConverterProduto(Produto produto)
@@ -102,24 +142,17 @@ internal class CatalogoProdutos
                produto.Estoque;
     }
 
-    private void SalvarCSV(Produto produto)
-    {
-        using StreamWriter sw = new StreamWriter(caminhoCSV, true);
-
-        sw.WriteLine(ConverterProduto(produto));
-    }
-
     private void AtualizarCSV()
     {
         using StreamWriter sw = new StreamWriter(caminhoCSV, false);
 
-        sw.WriteLine("SKU;Nome;Categoria;Preco;PesoGramas;Estoque");
+        sw.WriteLine(CabecalhoComEstoque);
 
-        Produto?[] tabela = produtos.ObterTabela();
+        Produto[] tabela = produtos.ObterTabela();
 
         for (int i = 0; i < tabela.Length; i++)
         {
-            Produto? produto = tabela[i];
+            Produto produto = tabela[i];
             if (produto != null)
             {
                 sw.WriteLine(ConverterProduto(produto));
@@ -127,14 +160,14 @@ internal class CatalogoProdutos
         }
     }
 
-    public Produto? BuscarPorSKU(string sku)
+    public Produto BuscarPorSKU(string sku)
     {
         return produtos.Buscar(sku);
     }
 
     public Produto[] BuscarPorCategoria(string c)
     {
-        No? categoria = categorias.Pesquisar(c);
+        No categoria = categorias.Pesquisar(c);
 
         if (categoria == null)
             throw new ArgumentException("Categoria não encontrada.");
@@ -151,16 +184,24 @@ internal class CatalogoProdutos
 
     public int AlterarEstoque(string sku, int variacao)
     {
-        Produto? produto = BuscarPorSKU(sku);
+        Produto produto = BuscarPorSKU(sku);
 
         if (produto == null)
             throw new ArgumentException("Produto não encontrado.");
 
         produto.AlterarEstoque(variacao);
 
-        AtualizarCSV();
+        try
+        {
+            AtualizarCSV();
+        }
+        catch
+        {
+            produto.AlterarEstoque(-variacao);
+            throw;
+        }
 
-        RegistrarLog(
+        Log.Registrar(
             $"Estoque de {sku} alterado. Variação: {variacao}. " +
             $"Estoque atual: {produto.Estoque}."
         );
@@ -168,9 +209,58 @@ internal class CatalogoProdutos
         return produto.Estoque;
     }
 
+    public void BaixarEstoque(Pedido pedido)
+    {
+        AlterarEstoquePedido(pedido, -1, "baixado");
+    }
+
+    public void DevolverEstoque(Pedido pedido)
+    {
+        AlterarEstoquePedido(pedido, 1, "devolvido");
+    }
+
+    private void AlterarEstoquePedido(Pedido pedido, int sinal, string operacao)
+    {
+        for (int i = 0; i < pedido.QuantidadeItens; i++)
+        {
+            ItemPedido item = pedido.ObterItem(i);
+            long saldo = (long)item.Produto.Estoque + sinal * item.Quantidade;
+            if (saldo < 0)
+            {
+                throw new ArgumentException("Estoque insuficiente para " + item.Produto.Sku + ".");
+            }
+            if (saldo > int.MaxValue)
+            {
+                throw new ArgumentException("Estoque excede o limite para " + item.Produto.Sku + ".");
+            }
+        }
+
+        MovimentarItens(pedido, sinal);
+        try
+        {
+            AtualizarCSV();
+        }
+        catch
+        {
+            MovimentarItens(pedido, -sinal);
+            throw;
+        }
+
+        Log.Registrar("Estoque " + operacao + " para o pedido " + pedido.Id + ".");
+    }
+
+    private void MovimentarItens(Pedido pedido, int sinal)
+    {
+        for (int i = 0; i < pedido.QuantidadeItens; i++)
+        {
+            ItemPedido item = pedido.ObterItem(i);
+            item.Produto.AlterarEstoque(sinal * item.Quantidade);
+        }
+    }
+
     public Produto[] ListarProdutos()
     {
-        Produto?[] tabela = produtos.ObterTabela();
+        Produto[] tabela = produtos.ObterTabela();
 
         int quantidade = 0;
 
@@ -186,7 +276,7 @@ internal class CatalogoProdutos
 
         for (int i = 0; i < tabela.Length; i++)
         {
-            Produto? produto = tabela[i];
+            Produto produto = tabela[i];
             if (produto != null)
             {
                 resultado[j] = produto;

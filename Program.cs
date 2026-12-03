@@ -6,23 +6,8 @@ class Program
     {
         try
         {
-            CatalogoProdutos catalogo = new CatalogoProdutos();
-
-            Produto[] produtos = catalogo.ListarProdutos();
-
-            Console.WriteLine("Total: " + produtos.Length);
-
-            Produto[] ordenados = catalogo.OrdenarProdutos(produtos, 1);
-
-            foreach (Produto p in ordenados)
-            {
-                Console.WriteLine(
-                    p.Sku + " | " +
-                    p.Nome + " | " +
-                    p.Categoria + " | " +
-                    p.Preco
-                );
-            }
+            MenuLogistica menu = new MenuLogistica(new CatalogoProdutos());
+            menu.Executar();
         }
         catch (Exception erro)
         {

@@ -3,18 +3,18 @@ using NoAvl;
 
 public class AVL
 {
-    public No? raiz;
+    public No raiz;
 
     public AVL()
     {
         raiz = null;
     }
-    public No? Pesquisar(string categoria)
+    public No Pesquisar(string categoria)
     {
         return Pesquisar(categoria, raiz);
     }
 
-    private No? Pesquisar(string categoria, No? no)
+    private No Pesquisar(string categoria, No no)
     {
         if (no == null)
             return null;
@@ -36,7 +36,7 @@ public class AVL
         raiz = Inserir(produto, raiz);
     }
 
-    private No Inserir(Produto produto, No? no)
+    private No Inserir(Produto produto, No no)
     {
         if (no == null)
         {
@@ -114,8 +114,12 @@ public class AVL
 
     public No RotacionarDir(No no)
     {
-        No noEsq = no.esq ?? throw new InvalidOperationException("Rotação à direita exige filho esquerdo.");
-        No? noEsqDir = noEsq.dir;
+        No noEsq = no.esq;
+        if (noEsq == null)
+        {
+            throw new InvalidOperationException("Rotação à direita exige filho esquerdo.");
+        }
+        No noEsqDir = noEsq.dir;
 
         noEsq.dir = no;
         no.esq = noEsqDir;
@@ -128,8 +132,12 @@ public class AVL
 
     public No RotacionarEsq(No no)
     {
-        No noDir = no.dir ?? throw new InvalidOperationException("Rotação à esquerda exige filho direito.");
-        No? noDirEsq = noDir.esq;
+        No noDir = no.dir;
+        if (noDir == null)
+        {
+            throw new InvalidOperationException("Rotação à esquerda exige filho direito.");
+        }
+        No noDirEsq = noDir.esq;
 
         noDir.esq = no;
         no.dir = noDirEsq;
@@ -145,7 +153,7 @@ public class AVL
         CaminharCentral(raiz);
     }
 
-    private void CaminharCentral(No? no)
+    private void CaminharCentral(No no)
     {
         if (no != null)
         {

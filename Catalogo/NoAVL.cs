@@ -8,7 +8,7 @@ namespace NoAvl
         public Produto[] produtos;
         public int quantidade;
 
-        public No? esq, dir;
+        public No esq, dir;
         public int nivel;
 
         public No(Produto produto)
@@ -52,9 +52,13 @@ namespace NoAvl
             nivel = 1 + Math.Max(GetNivel(esq), GetNivel(dir));
         }
 
-        public static int GetNivel(No? no)
+        public static int GetNivel(No no)
         {
-            return (no == null) ? 0 : no.nivel;
+            if (no == null)
+            {
+                return 0;
+            }
+            return no.nivel;
         }
     }
 }
